@@ -1,5 +1,7 @@
 # Haversack
 
+[![Deploy to GitHub Pages](https://github.com/MrJamesFreeze/Haversack/actions/workflows/deploy.yml/badge.svg)](https://github.com/MrJamesFreeze/Haversack/actions/workflows/deploy.yml)
+
 A small D&D toolbox that runs in the browser, installs as an app and works offline. Built with Blazor WebAssembly.
 
 Current tools:
