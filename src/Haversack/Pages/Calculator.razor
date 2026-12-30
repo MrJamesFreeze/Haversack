@@ -1,0 +1,98 @@
+@page "/"
+@inject IJSRuntime JS
+
+<PageTitle>Haversack</PageTitle>
+
+<div class="calculator">
+    <section class="abilities" aria-label="Ability scores">
+        <div class="ability">
+            <NumberStepper Label="Strength" Min="1" Max="30" Default="@DefaultScore"
+                           Value="_state.Strength" ValueChanged="v => Update(() => _state.Strength = v)" />
+            <output aria-label="Strength modifier">@Signed(Rules.Modifier(Strength))</output>
+        </div>
+        <div class="ability">
+            <NumberStepper Label="Constitution" Min="1" Max="30" Default="@DefaultScore"
+                           Value="_state.Constitution" ValueChanged="v => Update(() => _state.Constitution = v)" />
+            <output aria-label="Constitution modifier">@Signed(Rules.Modifier(Constitution))</output>
+        </div>
+    </section>
+
+    <div class="cards">
+        <ResultCard Title="High Jump" AbilityName="Strength" Rows="JumpRows(Rules.HighJumpFeet(Strength))">
+            <p>When you make a High Jump, you leap into the air a number of feet equal to 3 plus your Strength modifier (minimum of 0 feet) if you move at least 10 feet on foot immediately before the jump. When you make a standing High Jump, you can jump only half that distance. Either way, each foot of the jump costs a foot of movement.</p>
+            <p>You can extend your arms half your height above yourself during the jump. Thus, you can reach a distance equal to the height of the jump plus 1½ times your height.</p>
+        </ResultCard>
+
+        <ResultCard Title="Long Jump" AbilityName="Strength" Rows="JumpRows(Rules.LongJumpFeet(Strength))">
+            <p>When you make a Long Jump, you leap horizontally a number of feet up to your Strength score if you move at least 10 feet immediately before the jump. When you make a standing Long Jump, you can leap only half that distance. Either way, each foot you jump costs a foot of movement.</p>
+            <p>If you land in Difficult Terrain, you must succeed on a DC 10 Dexterity (Acrobatics) check or have the Prone condition.</p>
+            <p>This Long Jump rule assumes that the height of the jump doesn’t matter, such as a jump across a stream or chasm. At your DM’s option, you must succeed on a DC 10 Strength (Athletics) check to clear a low obstacle (no taller than a quarter of the jump’s distance), such as a hedge or low wall. Otherwise, you hit the obstacle.</p>
+        </ResultCard>
+
+        <ResultCard Title="Suffocation" AbilityName="Constitution" Rows="BreathRows()">
+            <p>A creature can hold its breath for a number of minutes equal to 1 plus its Constitution modifier (minimum of 30 seconds) before suffocation begins. When a creature runs out of breath or is choking, it gains 1 Exhaustion level at the end of each of its turns. When a creature can breathe again, it removes all levels of Exhaustion it gained from suffocating.</p>
+        </ResultCard>
+
+        <section class="card">
+            <h2>Average Value</h2>
+            <div class="dice">
+                <NumberStepper Label="Count" Min="1" Default="1"
+                               Value="_state.DiceCount" ValueChanged="v => Update(() => _state.DiceCount = v)" />
+                <div class="die">
+                    <label for="die">Die</label>
+                    <select id="die" @bind:get="_state.DieSize" @bind:set="v => Update(() => _state.DieSize = v)">
+                        @foreach (var die in Dice)
+                        {
+                            <option value="@die">d@(die)</option>
+                        }
+                    </select>
+                </div>
+                <NumberStepper Label="Modifier" Min="-999" Default="0"
+                               Value="_state.DiceModifier" ValueChanged="v => Update(() => _state.DiceModifier = v)" />
+            </div>
+            <dl class="roll">
+                <div><dt>Min</dt><dd>@Roll.Min</dd></div>
+                <div class="average"><dt>Average</dt><dd>@Roll.Average</dd></div>
+                <div><dt>Max</dt><dd>@Roll.Max</dd></div>
+            </dl>
+        </section>
+    </div>
+</div>
+
+@code {
+    private const int DefaultScore = 10;
+    private static readonly int[] Dice = [2, 4, 6, 8, 10, 12, 20, 100];
+
+    private CalculatorState _state = new();
+
+    private IJSInProcessRuntime Js => (IJSInProcessRuntime)JS;
+    private int Strength => _state.Strength ?? DefaultScore;
+    private int Constitution => _state.Constitution ?? DefaultScore;
+    private (int Min, int Average, int Max) Roll =>
+        Rules.Roll(_state.DiceCount ?? 1, _state.DieSize, _state.DiceModifier ?? 0);
+
+    protected override void OnInitialized() => _state = CalculatorState.Load(Js);
+
+    private void Update(Action change)
+    {
+        change();
+        _state.Save(Js);
+    }
+
+    private static ResultCard.Row[] JumpRows(double runningFeet) =>
+    [
+        JumpRow("Running start", $"after moving 10 ft ({Rules.Meters(10):0.#} m) on foot", runningFeet),
+        JumpRow("Standing start", null, runningFeet / 2)
+    ];
+
+    private static ResultCard.Row JumpRow(string label, string? hint, double feet) =>
+        new(label, hint, $"{feet:0.#} ft", $"{Rules.Meters(feet):0.#} m");
+
+    private ResultCard.Row[] BreathRows()
+    {
+        var (time, turns) = Rules.HoldBreath(Constitution);
+        return [new("Hold breath", "before suffocating", time, $"{turns} turns")];
+    }
+
+    private static string Signed(int value) => value < 0 ? $"−{-value}" : $"+{value}";
+}

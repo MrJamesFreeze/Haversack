@@ -1,0 +1,27 @@
+<div class="stepper">
+    <label for="@_id">@Label</label>
+    <div class="stepper-control">
+        <button type="button" aria-label="Decrease @Label" disabled="@(Current <= Min)" @onclick="() => Set(Current - 1)">−</button>
+        <input id="@_id" type="number" inputmode="@(Min < 0 ? "text" : "numeric")" min="@Min" max="@Max" placeholder="@Default"
+               @bind:get="Value" @bind:set="Set" @bind:event="oninput" />
+        <button type="button" aria-label="Increase @Label" disabled="@(Current >= Max)" @onclick="() => Set(Current + 1)">+</button>
+    </div>
+</div>
+
+@code {
+    private readonly string _id = $"n{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public int? Value { get; set; }
+    [Parameter] public EventCallback<int?> ValueChanged { get; set; }
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; } = 999;
+
+    /// <summary>Shown as the placeholder and used as the starting point while the field is empty.</summary>
+    [Parameter] public int Default { get; set; }
+
+    private int Current => Value ?? Default;
+
+    private Task Set(int? value) =>
+        ValueChanged.InvokeAsync(value is { } v ? Math.Clamp(v, Min, Max) : null);
+}

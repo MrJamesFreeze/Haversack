@@ -1,0 +1,27 @@
+<section class="card">
+    <h2>@Title <abbr title="@AbilityName">@AbilityName[..3].ToUpperInvariant()</abbr></h2>
+    <dl class="results">
+        @foreach (var row in Rows)
+        {
+            <div>
+                <dt>@row.Label @if (row.Hint is not null) { <small>@row.Hint</small> }</dt>
+                <dd><strong>@row.Value</strong> <span>@row.Alternative</span></dd>
+            </div>
+        }
+    </dl>
+    <details>
+        <summary>Rule</summary>
+        @ChildContent
+    </details>
+</section>
+
+@code {
+    public record Row(string Label, string? Hint, string Value, string Alternative);
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string AbilityName { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Row> Rows { get; set; } = [];
+
+    /// <summary>The full rule text.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
