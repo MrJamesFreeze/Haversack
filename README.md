@@ -13,10 +13,12 @@ Currently it calculates:
 Requires the .NET 11 SDK.
 
 ```
-dotnet watch --project src/Haversack
+dotnet watch --project src
 ```
 
 Offline support is only active in the published build.
+
+Each tool lives in its own folder under `src/Tools`. Components used by more than one tool belong in `src/Shared`.
 
 ## Deployment
 

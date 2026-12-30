@@ -1,4 +1,4 @@
-namespace Haversack;
+namespace Haversack.Tools.Calculator;
 
 /// <summary>Pure rule formulas, kept free of any UI.</summary>
 public static class Rules

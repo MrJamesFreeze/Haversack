@@ -30,11 +30,11 @@ jobs:
       # Must happen before publishing: the service worker verifies the hash of index.html.
       - name: Set base path
         run: |
-          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' src/Haversack/wwwroot/index.html
-          grep -q '<base href="/${{ github.event.repository.name }}/" />' src/Haversack/wwwroot/index.html
+          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' src/wwwroot/index.html
+          grep -q '<base href="/${{ github.event.repository.name }}/" />' src/wwwroot/index.html
 
       - name: Publish
-        run: dotnet publish src/Haversack -c Release -o publish
+        run: dotnet publish src -c Release -o publish
 
       # GitHub Pages serves 404.html for unknown paths, which lets the app handle its own routes.
       - name: Add SPA fallback

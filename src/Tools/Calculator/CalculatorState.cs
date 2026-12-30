@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.JSInterop;
 
-namespace Haversack;
+namespace Haversack.Tools.Calculator;
 
 /// <summary>Calculator inputs, remembered in the browser. Null means the field is empty.</summary>
 public class CalculatorState
