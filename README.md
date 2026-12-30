@@ -31,6 +31,10 @@ Each tool lives in its own folder under `src/Tools` and is listed in `src/Tools/
 
 Every push to `main` is published to GitHub Pages by [deploy.yml](.github/workflows/deploy.yml). In the repository settings, **Pages → Source** must be set to **GitHub Actions**.
 
+## License
+
+The code is available under the [MIT License](LICENSE). It doesn't cover the rule texts and tables from the System Reference Documents or the bundled fonts, which keep their own licenses listed below.
+
 ## Credits
 
 This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
