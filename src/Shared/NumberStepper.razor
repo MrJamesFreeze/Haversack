@@ -1,10 +1,15 @@
 <div class="stepper">
-    <label for="@_id">@Label</label>
+    <label for="@_id" class="@(HideLabel ? "visually-hidden" : null)">@Label</label>
+    @* Tab goes straight to the next field; on the keyboard, the arrow keys step the value. *@
     <div class="stepper-control">
-        <button type="button" aria-label="Decrease @Label" disabled="@(Current <= Min)" @onclick="() => Set(Current - 1)">−</button>
-        <input id="@_id" type="number" inputmode="@(Min < 0 ? "text" : "numeric")" min="@Min" max="@Max" placeholder="@Default"
-               @bind:get="Value" @bind:set="Set" @bind:event="oninput" />
-        <button type="button" aria-label="Increase @Label" disabled="@(Current >= Max)" @onclick="() => Set(Current + 1)">+</button>
+        <button type="button" tabindex="-1" aria-label="Decrease @Label" disabled="@(Current <= Min)" @onclick="() => Set(Current - Step)">−</button>
+        <input id="@_id" type="number" inputmode="@(Min < 0 ? "text" : "numeric")" min="@Min" max="@Max" step="@Step" placeholder="@Default"
+               @bind:get="Text" @bind:set="SetText" @bind:event="oninput" @onkeydown="FillDefaultBeforeStep" />
+        @if (Unit is not null)
+        {
+            <label for="@_id" class="unit" aria-hidden="true">@Unit</label>
+        }
+        <button type="button" tabindex="-1" aria-label="Increase @Label" disabled="@(Current >= Max)" @onclick="() => Set(Current + Step)">+</button>
     </div>
 </div>
 
@@ -12,15 +17,33 @@
     private readonly string _id = $"n{Guid.NewGuid():N}";
 
     [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>Keeps the label for screen readers only, when something else shows it.</summary>
+    [Parameter] public bool HideLabel { get; set; }
+
+    /// <summary>Shown right after the number.</summary>
+    [Parameter] public string? Unit { get; set; }
     [Parameter] public int? Value { get; set; }
     [Parameter] public EventCallback<int?> ValueChanged { get; set; }
     [Parameter] public int Min { get; set; }
     [Parameter] public int Max { get; set; } = 999;
+    [Parameter] public int Step { get; set; } = 1;
 
     /// <summary>Shown as the placeholder and used as the starting point while the field is empty.</summary>
     [Parameter] public int Default { get; set; }
 
     private int Current => Value ?? Default;
+
+    /// <summary>
+    /// Bound as text because a lone minus sign reads as an empty string. Binding the null number would
+    /// clear the field at that moment and make negative numbers impossible to type.
+    /// </summary>
+    private string Text => Value?.ToString() ?? "";
+
+    private Task SetText(string? text) => Set(int.TryParse(text, out var value) ? value : null);
+
+    /// <summary>The browser would step an empty field from zero, so fill in the default first.</summary>
+    private Task FillDefaultBeforeStep(KeyboardEventArgs e) =>
+        Value is null && e.Key is ("ArrowUp" or "ArrowDown") ? Set(Default) : Task.CompletedTask;
 
     private Task Set(int? value) =>
         ValueChanged.InvokeAsync(value is { } v ? Math.Clamp(v, Min, Max) : null);

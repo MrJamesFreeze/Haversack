@@ -1,0 +1,43 @@
+@inherits UnitAwareField
+
+<MeasureFrame Label="Height" Equivalent="@(InputUnits.IsMetric ? $"{TotalInches / 12} ft {TotalInches % 12} in" : $"{ToCentimeters(TotalInches)} cm")">
+    @if (InputUnits.IsMetric)
+    {
+        <NumberStepper @key="@("cm")" Label="Height in centimeters" HideLabel Unit="cm" Min="0" Max="3000" Default="@ToCentimeters(DefaultFeet * 12)"
+                       Value="@(Height.Centimeters ?? (IsEmpty ? null : ToCentimeters(TotalInches)))" ValueChanged="SetCentimeters" />
+    }
+    else
+    {
+        <NumberStepper @key="@("ft")" Label="Height in feet" HideLabel Unit="ft" Min="0" Max="99" Default="@DefaultFeet"
+                       Value="Height.Feet" ValueChanged="feet => HeightChanged.InvokeAsync(new(feet, Height.Inches, null))" />
+        <NumberStepper @key="@("in")" Label="Height in inches" HideLabel Unit="in" Min="0" Max="11" Default="0"
+                       Value="Height.Inches" ValueChanged="inches => HeightChanged.InvokeAsync(new(Height.Feet, inches, null))" />
+    }
+</MeasureFrame>
+
+@code {
+    public const int DefaultFeet = 6;
+    private const double CentimetersPerInch = 2.54;
+
+    /// <summary>Centimeters are kept only when typed, next to the nearest feet and inches. Null means an empty field.</summary>
+    public record Value(int? Feet, int? Inches, int? Centimeters);
+
+    [Parameter, EditorRequired] public Value Height { get; set; } = new(null, null, null);
+    [Parameter] public EventCallback<Value> HeightChanged { get; set; }
+
+    private bool IsEmpty => Height.Feet is null && Height.Inches is null;
+    private int TotalInches => (Height.Feet ?? DefaultFeet) * 12 + (Height.Inches ?? 0);
+
+    private static int ToCentimeters(int inches) => (int)Math.Round(inches * CentimetersPerInch, MidpointRounding.AwayFromZero);
+
+    private Task SetCentimeters(int? centimeters)
+    {
+        if (centimeters is not { } value)
+        {
+            return HeightChanged.InvokeAsync(new(null, null, null));
+        }
+
+        var inches = (int)Math.Round(value / CentimetersPerInch, MidpointRounding.AwayFromZero);
+        return HeightChanged.InvokeAsync(new(inches / 12, inches % 12, value));
+    }
+}

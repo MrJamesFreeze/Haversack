@@ -1,0 +1,135 @@
+@page "/travel"
+@using System.Text.Json.Serialization.Metadata
+@inherits ToolPage<TravelState>
+
+<PageTitle>Travel – Haversack</PageTitle>
+<RuleSetSwitch OnChange="StateHasChanged" />
+
+<h1 class="visually-hidden">Travel</h1>
+
+<section class="card conditions" aria-label="Terrain">
+    @if (IsRevised)
+    {
+        <SelectField TValue="Terrain" Label="Terrain" Options="Enum.GetValues<Terrain>()"
+                     Value="State.Terrain" ValueChanged="v => Update(() => State.Terrain = v)" />
+        <CheckField Label="Good road" Value="State.GoodRoad" ValueChanged="v => Update(() => State.GoodRoad = v)" />
+    }
+    else
+    {
+        <CheckField Label="Difficult terrain" Value="State.DifficultTerrain" ValueChanged="v => Update(() => State.DifficultTerrain = v)" />
+    }
+</section>
+
+<div class="cards">
+    <div class="column">
+        <ResultCard Title="Distance per Day" Rows="DistanceRows()">
+            <Inputs>
+                <NumberStepper Label="Hours of travel" Min="1" Max="24" Default="@TravelRules.HoursPerDay"
+                               Value="State.Hours" ValueChanged="v => Update(() => State.Hours = v)" />
+            </Inputs>
+            <Rule>
+                @if (IsRevised)
+                {
+                    <p>Traveling at a Fast pace imposes Disadvantage on a traveler’s Wisdom (Perception or Survival) and Dexterity (Stealth) checks. Traveling at a Normal pace imposes Disadvantage on Dexterity (Stealth) checks. Traveling at a Slow pace grants Advantage on Wisdom (Perception or Survival) checks.</p>
+                    <p>Characters can push themselves to travel for more than 8 hours per day, at the risk of tiring. At the end of each additional hour of travel beyond 8 hours, each character must succeed on a Constitution saving throw or gain 1 Exhaustion level. The DC is 10 plus 1 for each hour past 8 hours.</p>
+                }
+                else
+                {
+                    <p>The Travel Pace table assumes that characters travel for 8 hours in day. They can push on beyond that limit, at the risk of exhaustion.</p>
+                    <p>For each additional hour of travel beyond 8 hours, the characters cover the distance shown in the Hour column for their pace, and each character must make a Constitution saving throw at the end of the hour. The DC is 10 + 1 for each hour past 8 hours. On a failed saving throw, a character suffers one level of exhaustion.</p>
+                }
+            </Rule>
+        </ResultCard>
+    </div>
+
+    <div class="column">
+        <ResultCard Title="Travel Time" Rows="TimeRows()">
+            <Inputs>
+                <MeasureField Label="Distance" ImperialUnit="mi" MetricUnit="km" MetricPerImperial="Units.KilometersPerMile"
+                              Min="1" Default="@DefaultMiles" Imperial="State.Miles" Metric="State.Kilometers"
+                              ValueChanged="v => Update(() => (State.Miles, State.Kilometers) = v)" />
+            </Inputs>
+            <Rule>
+                @if (IsRevised)
+                {
+                    <p>During any journey stage, the predominant terrain determines the characters’ maximum travel pace, as shown in the Maximum Pace column of the Travel Terrain table. Appropriate equipment (such as skis) is necessary to keep up a Fast pace in Arctic terrain.</p>
+                    <p>The presence of a good road increases the group’s maximum pace by one step (from Slow to Normal or from Normal to Fast).</p>
+                    <p>The group must move at a Slow pace if any group member’s Speed is reduced to half or less of normal.</p>
+                }
+                else
+                {
+                    <p>You move at half speed in difficult terrain—moving 1 foot in difficult terrain costs 2 feet of speed—so you can cover only half the normal distance in a minute, an hour, or a day.</p>
+                }
+            </Rule>
+        </ResultCard>
+    </div>
+</div>
+
+@code {
+    private const int DefaultMiles = 24;
+    private static readonly Pace[] Paces = [Pace.Fast, Pace.Normal, Pace.Slow];
+
+    protected override string StorageKey => "haversack.travel";
+    protected override JsonTypeInfo<TravelState> StateType => TravelJsonContext.Default.TravelState;
+
+    private int Hours => State.Hours ?? TravelRules.HoursPerDay;
+    private int Miles => State.Miles ?? DefaultMiles;
+    private bool Halved => !IsRevised && State.DifficultTerrain;
+
+    private bool IsTooFast(Pace pace) => IsRevised && pace > TravelRules.MaxPace(State.Terrain, State.GoodRoad);
+
+    private static ResultCard.Row TooFastRow(Pace pace) => new(pace.ToString(), "too fast for this terrain", "—", null, Muted: true);
+
+    private List<ResultCard.Row> DistanceRows()
+    {
+        var rows = Paces.Select(pace =>
+        {
+            if (IsTooFast(pace))
+            {
+                return TooFastRow(pace);
+            }
+
+            var miles = TravelRules.Distance(pace, Hours, Halved);
+            return new ResultCard.Row(pace.ToString(), Effect(pace), Units.Miles(miles), Units.Kilometers(miles));
+        }).ToList();
+
+        var extraHours = Hours - TravelRules.HoursPerDay;
+        if (extraHours > 0)
+        {
+            rows.Add(new("Constitution saves", "one after each hour past 8, or gain Exhaustion",
+                extraHours == 1 ? "DC 11" : $"DC 11–{10 + extraHours}", extraHours == 1 ? "1 save" : $"{extraHours} saves"));
+        }
+
+        return rows;
+    }
+
+    private List<ResultCard.Row> TimeRows() => Paces.Select(pace =>
+    {
+        if (IsTooFast(pace))
+        {
+            return TooFastRow(pace);
+        }
+
+        var perDay = TravelRules.Distance(pace, TravelRules.HoursPerDay, Halved);
+        return new ResultCard.Row(pace.ToString(), $"{Units.Miles(perDay)} per 8-hour day", Duration(TravelRules.Time(pace, Miles, Halved)), null);
+    }).ToList();
+
+    private string? Effect(Pace pace) => (pace, IsRevised) switch
+    {
+        (Pace.Fast, true) => "Disadvantage on Perception, Survival, and Stealth",
+        (Pace.Normal, true) => "Disadvantage on Stealth",
+        (Pace.Slow, true) => "Advantage on Perception and Survival",
+        (Pace.Fast, false) => "−5 to passive Perception",
+        (Pace.Slow, false) => "able to use stealth",
+        _ => null
+    };
+
+    private static string Duration((int Days, TimeSpan Remainder) time)
+    {
+        List<string> parts = [];
+        if (time.Days > 0) parts.Add(time.Days == 1 ? "1 day" : $"{time.Days:#,0} days");
+        if (time.Remainder.Hours > 0) parts.Add($"{time.Remainder.Hours} h");
+        if (time.Remainder.Minutes > 0) parts.Add($"{time.Remainder.Minutes} min");
+        return string.Join(" ", parts);
+    }
+}

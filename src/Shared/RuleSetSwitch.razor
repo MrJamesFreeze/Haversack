@@ -1,0 +1,29 @@
+@inject RuleSetState RuleSets
+
+<SectionContent SectionName="tool-options">
+    <div class="rule-set" role="radiogroup" aria-labelledby="rule-set-label">
+        <span id="rule-set-label">Rule set:</span>
+        <div class="rule-set-options">
+            @foreach (var (ruleSet, name) in Options)
+            {
+                <label>
+                    <input type="radio" name="rule-set" checked="@(RuleSets.Current == ruleSet)" @onchange="() => Pick(ruleSet)" />
+                    <span>@name</span>
+                </label>
+            }
+        </div>
+    </div>
+</SectionContent>
+
+@code {
+    private static readonly (RuleSet RuleSet, string Name)[] Options = [(RuleSet.Revised, "5.5e"), (RuleSet.Original, "5e")];
+
+    /// <summary>Raised after the rule set changes, so the page can render again.</summary>
+    [Parameter] public EventCallback OnChange { get; set; }
+
+    private Task Pick(RuleSet ruleSet)
+    {
+        RuleSets.Current = ruleSet;
+        return OnChange.InvokeAsync();
+    }
+}

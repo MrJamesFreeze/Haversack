@@ -1,0 +1,60 @@
+@inherits UnitAwareField
+
+<MeasureFrame Label="@Label" Equivalent="@Equivalent">
+    @if (InputUnits.IsMetric)
+    {
+        <NumberStepper @key="@("metric")" Label="@Label" HideLabel Unit="@MetricUnit" Min="@ToMetric(Min)" Max="@ToMetric(Max)" Step="@MetricStep" Default="@ToMetric(Default)"
+                       Value="@(Metric ?? (Imperial is { } value ? ToMetric(value) : null))" ValueChanged="SetMetric" />
+    }
+    else
+    {
+        <NumberStepper @key="@("imperial")" Label="@Label" HideLabel Unit="@ImperialUnit" Min="@Min" Max="@Max" Step="@Step" Default="@Default"
+                       Value="Imperial" ValueChanged="value => ValueChanged.InvokeAsync((value, null))" />
+    }
+</MeasureFrame>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>The value the rules use. Null means the field is empty.</summary>
+    [Parameter] public int? Imperial { get; set; }
+
+    /// <summary>The value as typed in metric units; null when it was typed in imperial ones.</summary>
+    [Parameter] public int? Metric { get; set; }
+    [Parameter] public EventCallback<(int? Imperial, int? Metric)> ValueChanged { get; set; }
+
+    [Parameter, EditorRequired] public string ImperialUnit { get; set; } = "";
+    [Parameter, EditorRequired] public string MetricUnit { get; set; } = "";
+    [Parameter, EditorRequired] public double MetricPerImperial { get; set; }
+
+    /// <summary>Metric input is converted to the nearest multiple of this many imperial units.</summary>
+    [Parameter] public int RoundTo { get; set; } = 1;
+
+    // Limits and the default are in imperial units.
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; } = 99999;
+    [Parameter] public int Default { get; set; }
+    [Parameter] public int Step { get; set; } = 1;
+    [Parameter] public int MetricStep { get; set; } = 1;
+
+    private string Equivalent
+    {
+        get
+        {
+            var imperial = Imperial ?? Default;
+            return InputUnits.IsMetric
+                ? $"{imperial:#,0} {ImperialUnit}"
+                : $"{Math.Round(imperial * MetricPerImperial, 1, MidpointRounding.AwayFromZero):#,0.#} {MetricUnit}";
+        }
+    }
+
+    private int ToMetric(int imperial) => (int)Math.Round(imperial * MetricPerImperial, MidpointRounding.AwayFromZero);
+
+    private Task SetMetric(int? metric)
+    {
+        int? imperial = metric is { } value
+            ? Math.Clamp((int)Math.Round(value / MetricPerImperial / RoundTo, MidpointRounding.AwayFromZero) * RoundTo, Min, Max)
+            : null;
+        return ValueChanged.InvokeAsync((imperial, metric));
+    }
+}

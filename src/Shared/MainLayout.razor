@@ -1,8 +1,13 @@
 @inherits LayoutComponentBase
 
 <header class="app-header">
-    <img src="icon.svg" alt="" />
-    <h1>Haversack</h1>
+    <a class="brand" href="">
+        <img src="icon.svg" alt="" />
+        Haversack
+    </a>
+    @* Tools put their own header controls here, such as the rule set switch. *@
+    <SectionOutlet SectionName="tool-options" />
+    <ToolSwitcher />
 </header>
 
 <main>
@@ -10,7 +15,13 @@
 </main>
 
 <footer class="app-footer">
+    @* Each SRD prescribes its exact wording, so keep both statements intact. *@
     This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at
-    <a href="https://www.dndbeyond.com/srd">dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the
-    <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 International License</a>.
+    <a href="https://www.dndbeyond.com/srd">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons
+    Attribution 4.0 International License, available at
+    <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.<br />
+    This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at
+    <a href="https://dnd.wizards.com/resources/systems-reference-document">https://dnd.wizards.com/resources/systems-reference-document</a>.
+    The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at
+    <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.
 </footer>

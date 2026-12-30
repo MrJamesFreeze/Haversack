@@ -1,0 +1,32 @@
+@implements IDisposable
+@inject NavigationManager Navigation
+
+@* Tabs where they fit, a drop-down on narrow screens. CSS shows only one of them. *@
+<nav class="tool-tabs" aria-label="Tools">
+    @foreach (var tool in Tool.All)
+    {
+        <NavLink href="@tool.Path" Match="@(tool.Path == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@tool.Name</NavLink>
+    }
+</nav>
+<select class="tool-select" aria-label="Tool" @bind:get="CurrentPath" @bind:set="Open">
+    @if (Tool.All.All(tool => tool.Path != CurrentPath))
+    {
+        <option value="@CurrentPath">Choose a tool</option>
+    }
+    @foreach (var tool in Tool.All)
+    {
+        <option value="@tool.Path">@tool.Name</option>
+    }
+</select>
+
+@code {
+    private string CurrentPath => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+
+    private void Open(string? path) => Navigation.NavigateTo(path ?? "");
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => StateHasChanged();
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

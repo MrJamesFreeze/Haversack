@@ -1,0 +1,20 @@
+@inherits UnitAwareField
+
+@* The label and the value in the other units, which also swaps them. Like the stepper buttons, it stays out of the tab order. *@
+<div class="measure">
+    <div class="measure-head">
+        <span>@Label</span>
+        <button type="button" tabindex="-1" title="@SwapHint" aria-label="@($"{Equivalent}. {SwapHint}")" @onclick="InputUnits.Swap">@Equivalent ⇄</button>
+    </div>
+    <div class="measure-controls">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>The current value in the units that aren't being typed.</summary>
+    [Parameter, EditorRequired] public string Equivalent { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string SwapHint => InputUnits.IsMetric ? "Enter in imperial units" : "Enter in metric units";
+}

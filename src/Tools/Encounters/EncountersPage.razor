@@ -1,0 +1,108 @@
+@page "/encounters"
+@using System.Text.Json.Serialization.Metadata
+@inherits ToolPage<EncountersState>
+
+<PageTitle>Encounters – Haversack</PageTitle>
+
+<h1 class="visually-hidden">Encounters</h1>
+
+<div class="cards">
+    <div class="column">
+        <ResultCard Title="Party" Tag="5.5e" TagTitle="Uses the 5.5e rules" Rows="BudgetRows()">
+            <Inputs>
+                <NumberStepper Label="Characters" Min="1" Max="99" Default="@DefaultCharacters"
+                               Value="State.Characters" ValueChanged="v => Update(() => State.Characters = v)" />
+                <NumberStepper Label="Level" Min="1" Max="@EncounterRules.MaxLevel" Default="1"
+                               Value="State.Level" ValueChanged="v => Update(() => State.Level = v)" />
+            </Inputs>
+            <Rule>
+                <p><strong>Low Difficulty.</strong> An encounter of low difficulty is likely to have one or two scary moments for the players, but their characters should emerge victorious with no casualties. One or more of them might need to use healing resources, however. As a rough guideline, a single monster generally presents a low-difficulty challenge for a party of four characters whose level equals the monster’s Challenge Rating.</p>
+                <p><strong>Moderate Difficulty.</strong> Absent healing and other resources, an encounter of moderate difficulty could go badly for the adventurers. Weaker characters might get taken out of the fight, and there’s a slim chance that one or more characters might die.</p>
+                <p><strong>High Difficulty.</strong> A high-difficulty encounter could be lethal for one or more characters. To survive it, the characters will need smart tactics, quick thinking, and maybe even a little luck.</p>
+            </Rule>
+        </ResultCard>
+    </div>
+
+    <div class="column">
+        <section class="card">
+            <h2>Monsters</h2>
+            @foreach (var group in State.Monsters)
+            {
+                <div class="monsters" @key="group">
+                    <NumberStepper Label="Count" Min="1" Default="1"
+                                   Value="group.Count" ValueChanged="v => Update(() => group.Count = v)" />
+                    <SelectField TValue="string" Label="CR" Options="EncounterRules.ChallengeRatings"
+                                 Value="group.ChallengeRating" ValueChanged="v => Update(() => group.ChallengeRating = v)" />
+                    <button type="button" class="remove" aria-label="Remove these monsters" @onclick="() => Update(() => State.Monsters.Remove(group))">×</button>
+                </div>
+            }
+            <button type="button" class="add" @onclick="() => Update(() => State.Monsters.Add(new()))">+ Add monsters</button>
+            <dl class="results" aria-live="polite">
+                <div><dt>Total</dt><dd><strong>@Xp(TotalXp)</strong></dd></div>
+                <div><dt>Difficulty</dt><dd><strong class="difficulty">@Difficulty</strong></dd></div>
+            </dl>
+            @foreach (var warning in Warnings())
+            {
+                <p class="warning">@warning</p>
+            }
+            <details>
+                <summary>Rule</summary>
+                <p>Every creature has an XP value in its stat block. When you add a creature to your combat encounter, deduct its XP from your XP budget to determine how many XP you have left to spend. Spend as much of your XP budget as you can without going over. It’s OK if you have a few unspent XP left over.</p>
+            </details>
+        </section>
+    </div>
+</div>
+
+@code {
+    private const int DefaultCharacters = 4;
+
+    protected override string StorageKey => "haversack.encounters";
+    protected override JsonTypeInfo<EncountersState> StateType => EncountersJsonContext.Default.EncountersState;
+
+    private int Characters => State.Characters ?? DefaultCharacters;
+    private int Level => State.Level ?? 1;
+    private long TotalXp => State.Monsters.Sum(m => (long)(m.Count ?? 1) * EncounterRules.Xp(m.ChallengeRating));
+
+    private string Difficulty
+    {
+        get
+        {
+            var (low, moderate, high) = EncounterRules.PartyBudget(Characters, Level);
+            return TotalXp switch
+            {
+                0 => "—",
+                var xp when xp <= low => "Low",
+                var xp when xp <= moderate => "Moderate",
+                var xp when xp <= high => "High",
+                _ => "Over High"
+            };
+        }
+    }
+
+    private ResultCard.Row[] BudgetRows()
+    {
+        var (low, moderate, high) = EncounterRules.PartyBudget(Characters, Level);
+        return [BudgetRow("Low", low), BudgetRow("Moderate", moderate), BudgetRow("High", high)];
+    }
+
+    private ResultCard.Row BudgetRow(string difficulty, int budget)
+    {
+        var left = budget - TotalXp;
+        return new(difficulty, "XP budget", Xp(budget), left >= 0 ? $"{Xp(left)} left" : $"{Xp(-left)} over");
+    }
+
+    private IEnumerable<string> Warnings()
+    {
+        if (State.Monsters.Sum(m => (long)(m.Count ?? 1)) > 2 * Characters)
+        {
+            yield return "More than two creatures per character: include fragile creatures that can be defeated quickly.";
+        }
+
+        if (State.Monsters.Any(m => EncounterRules.RatingValue(m.ChallengeRating) > Level))
+        {
+            yield return "A creature’s CR is higher than the party’s level: it might take out a character with a single action.";
+        }
+    }
+
+    private static string Xp(long value) => $"{value:#,0} XP";
+}

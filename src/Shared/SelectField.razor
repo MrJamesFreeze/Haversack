@@ -1,0 +1,39 @@
+@typeparam TValue
+
+<div class="select-field">
+    <label for="@_id">@Label</label>
+    <select id="@_id" @bind:get="Selected" @bind:set="i => ValueChanged.InvokeAsync(Options[i])">
+        @for (var i = 0; i < Options.Count; i++)
+        {
+            <option value="@i">@(Text is null ? Options[i]?.ToString() : Text(Options[i]))</option>
+        }
+    </select>
+</div>
+
+@code {
+    private readonly string _id = $"s{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<TValue> Options { get; set; } = [];
+    [Parameter, EditorRequired] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+
+    /// <summary>How an option is shown; its ToString by default.</summary>
+    [Parameter] public Func<TValue, string>? Text { get; set; }
+
+    private int Selected
+    {
+        get
+        {
+            for (var i = 0; i < Options.Count; i++)
+            {
+                if (EqualityComparer<TValue>.Default.Equals(Options[i], Value))
+                {
+                    return i;
+                }
+            }
+
+            return 0;
+        }
+    }
+}

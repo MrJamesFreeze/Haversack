@@ -1,0 +1,58 @@
+@page "/concentration"
+@using System.Text.Json.Serialization.Metadata
+@inherits ToolPage<ConcentrationState>
+
+<PageTitle>Concentration – Haversack</PageTitle>
+<RuleSetSwitch OnChange="StateHasChanged" />
+
+<h1 class="visually-hidden">Concentration</h1>
+
+<ResultCard Title="Concentration" Tag="CON" TagTitle="Constitution" Class="single" Rows="Rows()">
+    <Inputs>
+        <NumberStepper Label="Damage taken" Min="1" Max="9999" Default="1"
+                       Value="State.Damage" ValueChanged="v => Update(() => State.Damage = v)" />
+        <NumberStepper Label="Save bonus" Min="-20" Max="50" Default="0"
+                       Value="State.SaveBonus" ValueChanged="v => Update(() => State.SaveBonus = v)" />
+    </Inputs>
+    <Rule>
+        @if (IsRevised)
+        {
+            <p>If you take damage, you must succeed on a Constitution saving throw to maintain Concentration. The DC equals 10 or half the damage taken (round down), whichever number is higher, up to a maximum DC of 30.</p>
+        }
+        else
+        {
+            <p>Whenever you take damage while you are concentrating on a spell, you must make a Constitution saving throw to maintain your concentration. The DC equals 10 or half the damage you take, whichever number is higher. If you take damage from multiple sources, such as an arrow and a dragon’s breath, you make a separate saving throw for each source of damage.</p>
+        }
+    </Rule>
+</ResultCard>
+
+@code {
+    private const int MinDc = 10;
+    private const int MaxRevisedDc = 30;
+
+    protected override string StorageKey => "haversack.concentration";
+    protected override JsonTypeInfo<ConcentrationState> StateType => ConcentrationJsonContext.Default.ConcentrationState;
+
+    private ResultCard.Row[] Rows()
+    {
+        var dc = Math.Max(MinDc, (State.Damage ?? 1) / 2);
+        if (IsRevised)
+        {
+            dc = Math.Min(dc, MaxRevisedDc);
+        }
+
+        var needed = dc - (State.SaveBonus ?? 0);
+        var successes = Math.Clamp(21 - needed, 0, 20);
+        var (roll, note) = successes switch
+        {
+            0 => ("—", "can’t succeed"),
+            20 => ("any", "always succeeds"),
+            _ => ($"{needed}+", $"{successes * 5}% chance")
+        };
+        return
+        [
+            new("Save DC", null, $"DC {dc}", null),
+            new("Needed on the d20", "for a single roll without Advantage", roll, note)
+        ];
+    }
+}

@@ -1,48 +1,22 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.JSInterop;
+using Haversack.Shared;
 
 namespace Haversack.Tools.Calculator;
 
-/// <summary>Calculator inputs, remembered in the browser. Null means the field is empty.</summary>
+/// <summary>Calculator inputs. Null means the field is empty.</summary>
 public class CalculatorState
 {
-    private const string StorageKey = "haversack.calculator";
-
     public int? Strength { get; set; }
     public int? Constitution { get; set; }
-    public int? DiceCount { get; set; }
-    public int DieSize { get; set; } = 6;
-    public int? DiceModifier { get; set; }
+    public int? HeightFeet { get; set; }
+    public int? HeightInches { get; set; }
+    public int? HeightCentimeters { get; set; }
+    public int? FallFeet { get; set; }
+    public int? FallMeters { get; set; }
+    public CreatureSize Size { get; set; } = CreatureSize.Medium;
 
-    public static CalculatorState Load(IJSInProcessRuntime js)
-    {
-        try
-        {
-            var json = js.Invoke<string?>("localStorage.getItem", StorageKey);
-            return json is null
-                ? new()
-                : JsonSerializer.Deserialize(json, CalculatorJsonContext.Default.CalculatorState) ?? new();
-        }
-        catch (Exception e) when (e is JsonException or JSException)
-        {
-            // Corrupted or blocked storage: start with empty inputs.
-            return new();
-        }
-    }
-
-    public void Save(IJSInProcessRuntime js)
-    {
-        try
-        {
-            js.InvokeVoid("localStorage.setItem", StorageKey,
-                JsonSerializer.Serialize(this, CalculatorJsonContext.Default.CalculatorState));
-        }
-        catch (JSException)
-        {
-            // Storage is blocked or full; the calculator still works, it just won't remember.
-        }
-    }
+    /// <summary>5e only: show the thresholds of the encumbrance variant.</summary>
+    public bool Encumbrance { get; set; }
 }
 
 [JsonSerializable(typeof(CalculatorState))]

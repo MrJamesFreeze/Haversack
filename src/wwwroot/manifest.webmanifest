@@ -1,7 +1,7 @@
 {
   "name": "Haversack",
   "short_name": "Haversack",
-  "description": "Quick D&D calculators that work offline: jumping, holding your breath and average dice rolls.",
+  "description": "Quick D&D calculators that work offline: jumping, falling, travel, encounters and more.",
   "lang": "en",
   "id": "./",
   "start_url": "./",

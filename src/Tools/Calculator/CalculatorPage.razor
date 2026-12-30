@@ -1,97 +1,215 @@
 @page "/"
-@inject IJSRuntime JS
+@using System.Text.Json.Serialization.Metadata
+@inherits ToolPage<CalculatorState>
 
-<PageTitle>Haversack</PageTitle>
+<PageTitle>Calculator – Haversack</PageTitle>
+<RuleSetSwitch OnChange="StateHasChanged" />
 
-<div class="calculator">
-    <section class="abilities" aria-label="Ability scores">
-        <div class="ability">
-            <NumberStepper Label="Strength" Min="1" Max="30" Default="@DefaultScore"
-                           Value="_state.Strength" ValueChanged="v => Update(() => _state.Strength = v)" />
-            <output aria-label="Strength modifier">@Signed(Rules.Modifier(Strength))</output>
-        </div>
-        <div class="ability">
-            <NumberStepper Label="Constitution" Min="1" Max="30" Default="@DefaultScore"
-                           Value="_state.Constitution" ValueChanged="v => Update(() => _state.Constitution = v)" />
-            <output aria-label="Constitution modifier">@Signed(Rules.Modifier(Constitution))</output>
-        </div>
-    </section>
+<h1 class="visually-hidden">Calculator</h1>
 
-    <div class="cards">
-        <ResultCard Title="High Jump" AbilityName="Strength" Rows="JumpRows(Rules.HighJumpFeet(Strength))">
-            <p>When you make a High Jump, you leap into the air a number of feet equal to 3 plus your Strength modifier (minimum of 0 feet) if you move at least 10 feet on foot immediately before the jump. When you make a standing High Jump, you can jump only half that distance. Either way, each foot of the jump costs a foot of movement.</p>
-            <p>You can extend your arms half your height above yourself during the jump. Thus, you can reach a distance equal to the height of the jump plus 1½ times your height.</p>
+<section class="abilities" aria-label="Ability scores">
+    <div class="ability">
+        <NumberStepper Label="Strength" Min="1" Max="30" Default="@DefaultScore"
+                       Value="State.Strength" ValueChanged="v => Update(() => State.Strength = v)" />
+        <output aria-label="Strength modifier">@Signed(Rules.Modifier(Strength))</output>
+    </div>
+    <div class="ability">
+        <NumberStepper Label="Constitution" Min="1" Max="30" Default="@DefaultScore"
+                       Value="State.Constitution" ValueChanged="v => Update(() => State.Constitution = v)" />
+        <output aria-label="Constitution modifier">@Signed(Rules.Modifier(Constitution))</output>
+    </div>
+</section>
+
+<div class="cards">
+    <div class="column">
+        <ResultCard Title="High Jump" Tag="STR" TagTitle="Strength" Rows="HighJumpRows()">
+            <Inputs>
+                <HeightField Height="new(State.HeightFeet, State.HeightInches, State.HeightCentimeters)"
+                             HeightChanged="v => Update(() => (State.HeightFeet, State.HeightInches, State.HeightCentimeters) = v)" />
+            </Inputs>
+            <Rule>
+                @if (IsRevised)
+                {
+                    <p>When you make a High Jump, you leap into the air a number of feet equal to 3 plus your Strength modifier (minimum of 0 feet) if you move at least 10 feet on foot immediately before the jump. When you make a standing High Jump, you can jump only half that distance. Either way, each foot of the jump costs a foot of movement.</p>
+                    <p>You can extend your arms half your height above yourself during the jump. Thus, you can reach a distance equal to the height of the jump plus 1½ times your height.</p>
+                }
+                else
+                {
+                    <p>When you make a high jump, you leap into the air a number of feet equal to 3 + your Strength modifier if you move at least 10 feet on foot immediately before the jump. When you make a standing high jump, you can jump only half that distance. Either way, each foot you clear on the jump costs a foot of movement. In some circumstances, your GM might allow you to make a Strength (Athletics) check to jump higher than you normally can.</p>
+                    <p>You can extend your arms half your height above yourself during the jump. Thus, you can reach above you a distance equal to the height of the jump plus 1½ times your height.</p>
+                }
+            </Rule>
         </ResultCard>
 
-        <ResultCard Title="Long Jump" AbilityName="Strength" Rows="JumpRows(Rules.LongJumpFeet(Strength))">
-            <p>When you make a Long Jump, you leap horizontally a number of feet up to your Strength score if you move at least 10 feet immediately before the jump. When you make a standing Long Jump, you can leap only half that distance. Either way, each foot you jump costs a foot of movement.</p>
-            <p>If you land in Difficult Terrain, you must succeed on a DC 10 Dexterity (Acrobatics) check or have the Prone condition.</p>
-            <p>This Long Jump rule assumes that the height of the jump doesn’t matter, such as a jump across a stream or chasm. At your DM’s option, you must succeed on a DC 10 Strength (Athletics) check to clear a low obstacle (no taller than a quarter of the jump’s distance), such as a hedge or low wall. Otherwise, you hit the obstacle.</p>
+        <ResultCard Title="Long Jump" Tag="STR" TagTitle="Strength" Rows="JumpRows(Rules.LongJumpFeet(Strength), onFoot: !IsRevised)">
+            <Rule>
+                @if (IsRevised)
+                {
+                    <p>When you make a Long Jump, you leap horizontally a number of feet up to your Strength score if you move at least 10 feet immediately before the jump. When you make a standing Long Jump, you can leap only half that distance. Either way, each foot you jump costs a foot of movement.</p>
+                    <p>If you land in Difficult Terrain, you must succeed on a DC 10 Dexterity (Acrobatics) check or have the Prone condition.</p>
+                    <p>This Long Jump rule assumes that the height of the jump doesn’t matter, such as a jump across a stream or chasm. At your GM’s option, you must succeed on a DC 10 Strength (Athletics) check to clear a low obstacle (no taller than a quarter of the jump’s distance), such as a hedge or low wall. Otherwise, you hit the obstacle.</p>
+                }
+                else
+                {
+                    <p>When you make a long jump, you cover a number of feet up to your Strength score if you move at least 10 feet on foot immediately before the jump. When you make a standing long jump, you can leap only half that distance. Either way, each foot you clear on the jump costs a foot of movement.</p>
+                    <p>This rule assumes that the height of your jump doesn’t matter, such as a jump across a stream or chasm. At your GM’s option, you must succeed on a DC 10 Strength (Athletics) check to clear a low obstacle (no taller than a quarter of the jump’s distance), such as a hedge or low wall. Otherwise, you hit it.</p>
+                    <p>When you land in difficult terrain, you must succeed on a DC 10 Dexterity (Acrobatics) check to land on your feet. Otherwise, you land prone.</p>
+                }
+            </Rule>
+        </ResultCard>
+    </div>
+
+    <div class="column">
+        <ResultCard Title="Carrying Capacity" Tag="STR" TagTitle="Strength" Rows="CarryRows()">
+            <Inputs>
+                <SelectField TValue="CreatureSize" Label="Size" Options="Enum.GetValues<CreatureSize>()"
+                             Value="State.Size" ValueChanged="v => Update(() => State.Size = v)" />
+                @if (!IsRevised)
+                {
+                    <CheckField Label="Variant: Encumbrance"
+                                Value="State.Encumbrance" ValueChanged="v => Update(() => State.Encumbrance = v)" />
+                }
+            </Inputs>
+            <Rule>
+                @if (IsRevised)
+                {
+                    <p>Your size and Strength score determine the maximum weight in pounds that you can carry, as shown in the Carrying Capacity table. The table also shows the maximum weight you can drag, lift, or push.</p>
+                    <p>While dragging, lifting, or pushing weight in excess of the maximum weight you can carry, your Speed can be no more than 5 feet.</p>
+                }
+                else
+                {
+                    <p>Your carrying capacity is your Strength score multiplied by 15. This is the weight (in pounds) that you can carry, which is high enough that most characters don’t usually have to worry about it.</p>
+                    <p>You can push, drag, or lift a weight in pounds up to twice your carrying capacity (or 30 times your Strength score). While pushing or dragging weight in excess of your carrying capacity, your speed drops to 5 feet.</p>
+                    <p>Larger creatures can bear more weight, whereas Tiny creatures can carry less. For each size category above Medium, double the creature’s carrying capacity and the amount it can push, drag, or lift. For a Tiny creature, halve these weights.</p>
+                    @if (State.Encumbrance)
+                    {
+                        <p><strong>Variant: Encumbrance.</strong> When you use this variant, ignore the Strength column of the Armor table.</p>
+                        <p>If you carry weight in excess of 5 times your Strength score, you are encumbered, which means your speed drops by 10 feet.</p>
+                        <p>If you carry weight in excess of 10 times your Strength score, up to your maximum carrying capacity, you are instead heavily encumbered, which means your speed drops by 20 feet and you have disadvantage on ability checks, attack rolls, and saving throws that use Strength, Dexterity, or Constitution.</p>
+                    }
+                }
+            </Rule>
         </ResultCard>
 
-        <ResultCard Title="Suffocation" AbilityName="Constitution" Rows="BreathRows()">
-            <p>A creature can hold its breath for a number of minutes equal to 1 plus its Constitution modifier (minimum of 30 seconds) before suffocation begins. When a creature runs out of breath or is choking, it gains 1 Exhaustion level at the end of each of its turns. When a creature can breathe again, it removes all levels of Exhaustion it gained from suffocating.</p>
+        <ResultCard Title="Falling" Rows="FallRows()">
+            <Inputs>
+                @* Rounded to 5 ft, the size of a square, so that 12 m counts as 40 ft and not 39. *@
+                <MeasureField Label="Distance" ImperialUnit="ft" MetricUnit="m" MetricPerImperial="Units.MetersPerFoot" RoundTo="5"
+                              Step="10" MetricStep="3" Default="@DefaultFallFeet" Imperial="State.FallFeet" Metric="State.FallMeters"
+                              ValueChanged="v => Update(() => (State.FallFeet, State.FallMeters) = v)" />
+            </Inputs>
+            <Rule>
+                @if (IsRevised)
+                {
+                    <p>A creature that falls takes 1d6 Bludgeoning damage at the end of the fall for every 10 feet it fell, to a maximum of 20d6. When the creature lands, it has the Prone condition unless it avoids taking any damage from the fall.</p>
+                    <p>A creature that falls into water or another liquid can use its Reaction to make a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check to hit the surface head or feet first. On a successful check, any damage resulting from the fall is halved.</p>
+                }
+                else
+                {
+                    <p>A fall from a great height is one of the most common hazards facing an adventurer. At the end of a fall, a creature takes 1d6 bludgeoning damage for every 10 feet it fell, to a maximum of 20d6. The creature lands prone, unless it avoids taking damage from the fall.</p>
+                }
+            </Rule>
         </ResultCard>
 
-        <section class="card">
-            <h2>Average Value</h2>
-            <div class="dice">
-                <NumberStepper Label="Count" Min="1" Default="1"
-                               Value="_state.DiceCount" ValueChanged="v => Update(() => _state.DiceCount = v)" />
-                <div class="die">
-                    <label for="die">Die</label>
-                    <select id="die" @bind:get="_state.DieSize" @bind:set="v => Update(() => _state.DieSize = v)">
-                        @foreach (var die in Dice)
-                        {
-                            <option value="@die">d@(die)</option>
-                        }
-                    </select>
-                </div>
-                <NumberStepper Label="Modifier" Min="-999" Default="0"
-                               Value="_state.DiceModifier" ValueChanged="v => Update(() => _state.DiceModifier = v)" />
-            </div>
-            <dl class="roll">
-                <div><dt>Min</dt><dd>@Roll.Min</dd></div>
-                <div class="average"><dt>Average</dt><dd>@Roll.Average</dd></div>
-                <div><dt>Max</dt><dd>@Roll.Max</dd></div>
-            </dl>
-        </section>
+        <ResultCard Title="@(IsRevised ? "Suffocation" : "Suffocating")" Tag="CON" TagTitle="Constitution" Rows="BreathRows()">
+            <Rule>
+                @if (IsRevised)
+                {
+                    <p>A creature can hold its breath for a number of minutes equal to 1 plus its Constitution modifier (minimum of 30 seconds) before suffocation begins. When a creature runs out of breath or is choking, it gains 1 Exhaustion level at the end of each of its turns. When a creature can breathe again, it removes all levels of Exhaustion it gained from suffocating.</p>
+                }
+                else
+                {
+                    <p>A creature can hold its breath for a number of minutes equal to 1 + its Constitution modifier (minimum of 30 seconds).</p>
+                    <p>When a creature runs out of breath or is choking, it can survive for a number of rounds equal to its Constitution modifier (minimum of 1 round). At the start of its next turn, it drops to 0 hit points and is dying, and it can’t regain hit points or be stabilized until it can breathe again.</p>
+                    <p>For example, a creature with a Constitution of 14 can hold its breath for 3 minutes. If it starts suffocating, it has 2 rounds to reach air before it drops to 0 hit points.</p>
+                }
+            </Rule>
+        </ResultCard>
     </div>
 </div>
 
 @code {
     private const int DefaultScore = 10;
-    private static readonly int[] Dice = [2, 4, 6, 8, 10, 12, 20, 100];
+    private const int DefaultFallFeet = 10;
 
-    private CalculatorState _state = new();
+    protected override string StorageKey => "haversack.calculator";
+    protected override JsonTypeInfo<CalculatorState> StateType => CalculatorJsonContext.Default.CalculatorState;
 
-    private IJSInProcessRuntime Js => (IJSInProcessRuntime)JS;
-    private int Strength => _state.Strength ?? DefaultScore;
-    private int Constitution => _state.Constitution ?? DefaultScore;
-    private (int Min, int Average, int Max) Roll =>
-        Rules.Roll(_state.DiceCount ?? 1, _state.DieSize, _state.DiceModifier ?? 0);
+    private int Strength => State.Strength ?? DefaultScore;
+    private int Constitution => State.Constitution ?? DefaultScore;
 
-    protected override void OnInitialized() => _state = CalculatorState.Load(Js);
-
-    private void Update(Action change)
+    private ResultCard.Row[] HighJumpRows()
     {
-        change();
-        _state.Save(Js);
+        var jump = Rules.HighJumpFeet(Strength);
+        var height = (State.HeightFeet ?? HeightField.DefaultFeet) + (State.HeightInches ?? 0) / 12.0;
+        return
+        [
+            .. JumpRows(jump, onFoot: true),
+            DistanceRow("Reach, running start", "with arms extended", Rules.ReachFeet(jump, height)),
+            DistanceRow("Reach, standing start", "with arms extended", Rules.ReachFeet(jump / 2, height))
+        ];
     }
 
-    private static ResultCard.Row[] JumpRows(double runningFeet) =>
+    private static ResultCard.Row[] JumpRows(double runningFeet, bool onFoot) =>
     [
-        JumpRow("Running start", $"after moving 10 ft ({Rules.Meters(10):0.#} m) on foot", runningFeet),
-        JumpRow("Standing start", null, runningFeet / 2)
+        DistanceRow("Running start", $"after moving {Units.Feet(10)} ({Units.Meters(10)}){(onFoot ? " on foot" : "")}", runningFeet),
+        DistanceRow("Standing start", null, runningFeet / 2)
     ];
 
-    private static ResultCard.Row JumpRow(string label, string? hint, double feet) =>
-        new(label, hint, $"{feet:0.#} ft", $"{Rules.Meters(feet):0.#} m");
+    private static ResultCard.Row DistanceRow(string label, string? hint, double feet) =>
+        new(label, hint, Units.Feet(feet), Units.Meters(feet));
+
+    private ResultCard.Row[] CarryRows()
+    {
+        var carry = Rules.CarryPounds(Strength, State.Size);
+        return
+        [
+            .. EncumbranceRows(),
+            new("Carry", null, Units.Pounds(carry), Units.Kilograms(carry)),
+            new("Drag, lift, or push", $"Speed {(IsRevised ? "at most" : "drops to")} 5 ft when over the carry limit", Units.Pounds(carry * 2), Units.Kilograms(carry * 2))
+        ];
+    }
+
+    private ResultCard.Row[] EncumbranceRows()
+    {
+        if (IsRevised || !State.Encumbrance)
+        {
+            return [];
+        }
+
+        var (encumbered, heavily) = Rules.EncumbrancePounds(Strength, State.Size);
+        return
+        [
+            new("Encumbered", "Speed −10 ft", $"over {Units.Pounds(encumbered)}", Units.Kilograms(encumbered)),
+            new("Heavily encumbered", "Speed −20 ft, disadvantage on Strength, Dexterity, and Constitution rolls", $"over {Units.Pounds(heavily)}", Units.Kilograms(heavily))
+        ];
+    }
+
+    private ResultCard.Row[] FallRows()
+    {
+        var damage = Rules.FallDamage(State.FallFeet ?? DefaultFallFeet);
+        if (damage.Count == 0)
+        {
+            return [new("Damage", "falls under 10 ft are harmless", "0", null)];
+        }
+
+        var row = new ResultCard.Row("Damage", "bludgeoning, and the creature lands prone", $"{damage.Count}d{damage.Die}", $"average {damage.Average}, max {damage.Max}");
+        return IsRevised
+            ? [row, new("Into water", "Reaction: Athletics or Acrobatics check", "DC 15", "halves the damage")]
+            : [row];
+    }
 
     private ResultCard.Row[] BreathRows()
     {
         var (time, turns) = Rules.HoldBreath(Constitution);
-        return [new("Hold breath", "before suffocating", time, $"{turns} turns")];
+        var holdBreath = new ResultCard.Row("Hold breath", "before suffocating", time, $"{turns} turns");
+        if (IsRevised)
+        {
+            return [holdBreath];
+        }
+
+        var rounds = Rules.SurviveRounds(Constitution);
+        return [holdBreath, new("Survive", "after running out of breath", rounds == 1 ? "1 round" : $"{rounds} rounds", "then 0 HP")];
     }
 
     private static string Signed(int value) => value < 0 ? $"−{-value}" : $"+{value}";

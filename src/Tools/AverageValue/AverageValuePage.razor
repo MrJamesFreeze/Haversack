@@ -1,0 +1,31 @@
+@page "/average-value"
+@using System.Text.Json.Serialization.Metadata
+@inherits ToolPage<AverageValueState>
+
+<PageTitle>Average Value – Haversack</PageTitle>
+
+<section class="card single">
+    <h1>Average Value</h1>
+    <div class="dice">
+        <NumberStepper Label="Count" Min="1" Default="1"
+                       Value="State.DiceCount" ValueChanged="v => Update(() => State.DiceCount = v)" />
+        <SelectField TValue="int" Label="Die" Options="Dice" Text="@(die => $"d{die}")"
+                     Value="State.DieSize" ValueChanged="v => Update(() => State.DieSize = v)" />
+        <NumberStepper Label="Modifier" Min="-999" Default="0"
+                       Value="State.Modifier" ValueChanged="v => Update(() => State.Modifier = v)" />
+    </div>
+    <dl class="roll">
+        <div><dt>Min</dt><dd>@Roll.Min</dd></div>
+        <div class="average"><dt>Average</dt><dd>@Roll.Average</dd></div>
+        <div><dt>Max</dt><dd>@Roll.Max</dd></div>
+    </dl>
+</section>
+
+@code {
+    private static readonly int[] Dice = [2, 4, 6, 8, 10, 12, 20, 100];
+
+    protected override string StorageKey => "haversack.average-value";
+    protected override JsonTypeInfo<AverageValueState> StateType => AverageValueJsonContext.Default.AverageValueState;
+
+    private DiceRoll Roll => new(State.DiceCount ?? 1, State.DieSize, State.Modifier ?? 0);
+}
