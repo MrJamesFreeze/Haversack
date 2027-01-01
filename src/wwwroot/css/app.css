@@ -243,6 +243,13 @@ main {
     box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
 }
 
+/* Where there is room, the bar sticks out by its own padding and border, so its fields line up with the cards. */
+@media (min-width: 64rem) {
+    .abilities {
+        margin-inline: calc(-0.75rem - 1px);
+    }
+}
+
 .ability {
     position: relative;
     min-width: 0;
