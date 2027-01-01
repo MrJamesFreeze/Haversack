@@ -1,8 +1,8 @@
-/* Cinzel and Alegreya Sans, licensed under the SIL Open Font License 1.1 (https://openfontlicense.org) */
+/* Cinzel Decorative and Alegreya Sans, licensed under the SIL Open Font License 1.1 (https://openfontlicense.org) */
 @font-face {
-    font-family: Cinzel;
-    src: url('../fonts/Cinzel.ttf') format('truetype');
-    font-weight: 400 900;
+    font-family: 'Cinzel Decorative';
+    src: url('../fonts/CinzelDecorative-Bold.ttf') format('truetype');
+    font-weight: 700;
     font-display: swap;
 }
 
@@ -54,7 +54,7 @@ body {
 }
 
 h1, h2, .brand {
-    font-family: Cinzel, serif;
+    font-family: 'Cinzel Decorative', serif;
     font-size-adjust: none;
 }
 

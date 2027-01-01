@@ -1,5 +1,6 @@
 # Haversack
 
+[![Open the app](https://img.shields.io/badge/open_the_app-805300)](https://mrjamesfreeze.github.io/Haversack/)
 [![Deploy to GitHub Pages](https://github.com/MrJamesFreeze/Haversack/actions/workflows/deploy.yml/badge.svg)](https://github.com/MrJamesFreeze/Haversack/actions/workflows/deploy.yml)
 
 A small D&D toolbox that runs in the browser, installs as an app and works offline. Built with Blazor WebAssembly.
@@ -41,4 +42,4 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 
 This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
-Headings use [Cinzel](https://github.com/NDISCOVER/Cinzel) and other text [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans), both licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
+Headings use [Cinzel Decorative](https://fonts.google.com/specimen/Cinzel+Decorative) and other text [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans), both licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
